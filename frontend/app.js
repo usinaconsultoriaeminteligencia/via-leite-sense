@@ -483,7 +483,7 @@ const ROUTE_ALIASES = {
 // Titulo (ate 4 palavras) e subtitulo (1 linha) de cada tela.
 const SCREEN_HEADERS = {
   comando: { title: "Risco da carteira", subtitle: "" },
-  carteira: { title: "Fazendas", subtitle: "Filtre a carteira e clique no nome para abrir a ficha." },
+  carteira: { title: "Fazendas", subtitle: "Clique no nome para ver a ficha." },
   planos: { title: "Planos de ação", subtitle: "Ações preventivas abertas e concluídas." },
   gestao: { title: "Cadastros", subtitle: "Fazendas e lançamentos do gestor." },
   edge: { title: "Sensores simulados", subtitle: "Modo demonstração: os dados não são reais." },
@@ -789,7 +789,8 @@ function renderCommand(data) {
   const critical = portfolio?.criticos ?? data.filter((item) => item.classeRisco === "Alto").length;
   const attention = portfolio?.atencao ?? data.filter((item) => item.classeRisco === "Médio").length;
   const topRisk = data.slice().sort((a, b) => b.risco - a.risco)[0];
-  state.painelDecisao = `Priorizar ${topRisk?.nome || "as fazendas críticas"} e proteger ${number.format(riskVolume)} L/dia.`;
+  // Subtitulo de 1 linha: os litros em risco ja estao no primeiro numero.
+  state.painelDecisao = `Prioridade: ${topRisk?.nome || "fazendas críticas"}.`;
 
   $("#comando").innerHTML = `
     <div class="kpi-grid kpi-grid-3">
@@ -826,9 +827,7 @@ function renderCommand(data) {
 
 function renderPortfolio(data) {
   $("#carteira").innerHTML = `
-    <section class="panel">
-      <h2>Carteira de fornecedores</h2>
-      <p class="muted">Ranking por risco composto de volume, qualidade, logística, continuidade e eventos gerenciais. Clique no nome para ver o detalhe.</p>
+    <section class="panel" aria-label="Carteira ordenada por risco">
       ${supplierTable(data.slice().sort((a, b) => b.risco - a.risco), true, false, true)}
     </section>
   `;
@@ -1665,7 +1664,7 @@ function supplierTable(data, extended, manageable = false, openable = false) {
           ${data.map((item) => `
             <tr>
               <td>${openable
-                ? `<button class="link-button ${item.id === state.selectedSupplier ? "active" : ""}" type="button" data-supplier="${item.id}" aria-label="Ver detalhe de ${item.nome}">${item.nome}</button>`
+                ? `<button class="link-button ${state.fichaAberta && item.id === state.selectedSupplier ? "active" : ""}" type="button" data-supplier="${escapeHtml(item.id)}" aria-label="Ver detalhe de ${escapeHtml(item.nome)}">${escapeHtml(item.nome)}</button>`
                 : `<strong>${item.nome}</strong>`}<br><span class="muted">${item.municipio} - ID ${item.id}</span></td>
               <td>${item.laticinio}</td>
               <td>${item.polo}</td>
@@ -1677,7 +1676,7 @@ function supplierTable(data, extended, manageable = false, openable = false) {
               ${manageable ? `
                 <td>
                   <details class="row-more">
-                    <summary aria-label="Mais ações para ${item.nome}">Mais</summary>
+                    <summary aria-label="Mais ações para ${escapeHtml(item.nome)}">Mais</summary>
                     <div class="row-more-menu">
                       <button class="icon-button" type="button" data-edit-supplier="${item.id}">Editar</button>
                       <button class="icon-button danger" type="button" data-delete-supplier="${item.id}">Inativar</button>

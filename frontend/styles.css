@@ -191,19 +191,23 @@ h3 {
   margin-bottom: 8px;
 }
 
+/* Subtitulo da tela: sempre 1 linha (regra 4-1-3-3). */
+.topbar > div {
+  min-width: 0;
+}
+
+#screenSubtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .builder-note {
   max-width: 720px;
   margin: 12px 0 0;
   color: var(--muted);
   font-size: 15px;
   line-height: 1.55;
-}
-
-.topbar-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 .primary-button,
@@ -284,13 +288,11 @@ textarea {
   scroll-margin-top: 18px;
 }
 
-/* Painel enxuto: 3 numeros por linha. */
-.kpi-grid-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 /* Detalhes recolhidos do Painel. */
 .more-details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
   cursor: pointer;
   padding: 12px 0;
   color: var(--teal);
@@ -336,9 +338,12 @@ textarea {
 }
 
 .row-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
   cursor: pointer;
   list-style: none;
-  padding: 6px 10px;
+  padding: 6px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--ink);
@@ -360,7 +365,9 @@ textarea {
 }
 
 .back-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-bottom: 14px;
   color: var(--teal);
   font-weight: 700;
@@ -398,9 +405,13 @@ textarea {
   margin-bottom: 18px;
 }
 
+/* Painel e Planos: 3 numeros por linha (depois de .kpi-grid para valer). */
+.kpi-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .kpi,
 .panel,
-.supplier-button,
 .action-card,
 .impact-card {
   background: var(--surface);
@@ -450,52 +461,6 @@ textarea {
 .panel {
   padding: 18px;
   min-width: 0;
-}
-
-.intelligence-panel {
-  min-height: 300px;
-  display: grid;
-  align-content: space-between;
-  gap: 18px;
-  background: var(--surface);
-}
-
-.intelligence-panel .eyebrow {
-  margin-bottom: 8px;
-}
-
-.decision-copy {
-  margin-bottom: 0;
-  color: var(--muted);
-  line-height: 1.55;
-}
-
-.insight-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.insight-item {
-  min-height: 82px;
-  display: grid;
-  align-content: center;
-  gap: 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--soft);
-  padding: 12px;
-}
-
-.insight-item span {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.insight-item strong {
-  font-size: 20px;
 }
 
 .signal-list {
@@ -701,36 +666,11 @@ td {
   height: 14px;
 }
 
-.supplier-layout,
 .management-layout,
 .simulator {
   display: grid;
   grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
   gap: 18px;
-}
-
-.supplier-list {
-  display: grid;
-  gap: 8px;
-}
-
-.supplier-button {
-  display: grid;
-  gap: 5px;
-  width: 100%;
-  text-align: left;
-  color: var(--ink);
-  padding: 12px;
-  cursor: pointer;
-}
-
-.supplier-button.active {
-  border-color: var(--teal);
-  box-shadow: inset 4px 0 0 var(--teal);
-}
-
-.supplier-button small {
-  color: var(--muted);
 }
 
 .score-grid,
@@ -927,7 +867,6 @@ input[type="range"] {
 
   .topbar,
   .grid-2,
-  .supplier-layout,
   .management-layout,
   .simulator {
     display: grid;
