@@ -20,7 +20,7 @@
       "http://127.0.0.1:8000" e exporte VIA_LEITE_API_KEYS no servidor.
     -->
     <meta name="via-leite-api-base" content="/api" />
-    <link rel="stylesheet" href="./styles.css?v=20260717-02" />
+    <link rel="stylesheet" href="./styles.css?v=20261204-07" />
   </head>
   <body>
     <div class="app-shell">
@@ -34,21 +34,15 @@
         </a>
 
         <nav class="nav-list">
-          <a class="nav-link active" href="#comando" data-route="comando">Painel executivo</a>
+          <a class="nav-link active" href="#comando" data-route="comando">Painel</a>
           <a class="nav-link" href="#carteira" data-route="carteira">Fazendas</a>
-          <a class="nav-link" href="#radar" data-route="radar">Radar de Risco</a>
-          <a class="nav-link" href="#fornecedor-360" data-route="fornecedor-360">Fazenda 360</a>
-          <a class="nav-link" href="#gestao" data-route="gestao">Operação</a>
-          <a class="nav-link" href="#planos" data-route="planos">Planos inteligentes</a>
-          <a class="nav-link" href="#edge" data-route="edge">Via Leite Edge</a>
-          <a class="nav-link" href="#impacto" data-route="impacto">Pitch mode</a>
+          <a class="nav-link" href="#planos" data-route="planos">Planos</a>
         </nav>
 
         <div class="sidebar-footer" id="apiStatus">
           <span class="status-dot"></span>
           <span class="status-copy">
             Conectando à API...
-            <strong>AgroStartup IoT-ready para leite premium</strong>
           </span>
         </div>
       </aside>
@@ -56,18 +50,34 @@
       <main class="main">
         <header class="topbar">
           <div>
-            <p class="eyebrow">Fazenda, sensor e cadeia premium</p>
-            <h1>Monitoramento Inteligente da Produção Leiteira para Produtos Premium</h1>
-            <p class="builder-note">
-              IA preditiva, clima e sensores virtuais para elevar a qualidade do leite destinado a derivados lácteos premium e produtos de alto valor agregado.
-            </p>
-          </div>
-          <div class="topbar-actions">
-            <button class="ghost-button" id="resetFilters">Limpar filtros</button>
-            <button class="primary-button" id="openManagement">Cadastrar fazenda</button>
+            <!-- Titulo e subtitulo mudam por tela (regra 4-1-3-3: ate 4 palavras + 1 linha). -->
+            <h1 id="screenTitle">Risco da carteira</h1>
+            <p class="builder-note" id="screenSubtitle"></p>
           </div>
         </header>
 
+        <!-- Painel: 3 numeros + prioridades; o resto fica em "Ver detalhes". -->
+        <section class="route active" data-view="comando">
+          <div id="comando"></div>
+          <details class="route-block more-details" id="painelDetalhes">
+            <summary>Ver detalhes do risco</summary>
+            <div id="comando-extra"></div>
+            <div class="route-block" id="radar"></div>
+          </details>
+        </section>
+
+        <!-- Fazendas: 3 opcoes visiveis (busca, Nova fazenda, Mais opcoes).
+             Filtros e lancamentos ficam em "Mais opcoes"; a ficha abre ao clicar no nome. -->
+        <section class="route" data-view="carteira">
+        <div class="screen-actions">
+          <label class="search-field">
+            Buscar fazenda
+            <input id="searchFilter" type="search" placeholder="Nome, município, polo ou ID" />
+          </label>
+          <button class="primary-button" type="button" id="openManagement">Nova fazenda</button>
+        </div>
+        <details class="more-details" id="maisOpcoes">
+          <summary id="maisOpcoesResumo">Mais opções</summary>
         <section class="filters" aria-label="Filtros">
           <label>
             Risco
@@ -90,23 +100,23 @@
               <option value="Todos">Todos</option>
             </select>
           </label>
-          <label class="search-field">
-            Buscar fazenda
-            <input id="searchFilter" type="search" placeholder="Nome, município, polo ou ID" />
-          </label>
+          <button class="ghost-button filters-reset" type="button" id="resetFilters">Limpar filtros</button>
+          <button class="ghost-button filters-reset" type="button" id="openEvents">Lançamentos</button>
+        </section>
+        </details>
+          <div id="carteira"></div>
+          <div class="route-block" id="fornecedor-360"></div>
         </section>
 
-        <section class="route active" id="comando" data-view="comando"></section>
-        <section class="route" id="carteira" data-view="carteira"></section>
-        <section class="route" id="radar" data-view="radar"></section>
-        <section class="route" id="fornecedor-360" data-view="fornecedor-360"></section>
+        <!-- Cadastros: fora do menu; abre pelos botoes de Fazendas. -->
         <section class="route" id="gestao" data-view="gestao"></section>
         <section class="route" id="planos" data-view="planos"></section>
+        <!-- Fora do menu (decisao D1): so por endereco direto ate o modo demonstracao (passo 5e). -->
         <section class="route" id="edge" data-view="edge"></section>
         <section class="route" id="impacto" data-view="impacto"></section>
       </main>
     </div>
 
-    <script src="./app.js?v=20260717-01"></script>
+    <script src="./app.js?v=20261204-07"></script>
   </body>
 </html>

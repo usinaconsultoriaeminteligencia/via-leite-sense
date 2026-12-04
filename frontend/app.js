@@ -181,6 +181,7 @@ const API_BASE = window.VIA_LEITE_API_BASE
 const state = {
   route: window.location.hash.replace("#", "") || "comando",
   selectedSupplier: "19",
+  fichaAberta: false,
   managementTab: "fornecedores",
   editingSupplierId: null,
   editingPlanId: null,
@@ -460,29 +461,92 @@ function bindEvents() {
   });
 
   $("#resetFilters").addEventListener("click", () => {
-    $("#riskFilter").value = "Todos";
-    $("#dairyFilter").value = "Todos";
-    $("#regionFilter").value = "Todos";
-    $("#searchFilter").value = "";
+    clearFilters();
     render();
   });
 
-  $("#openManagement").addEventListener("click", () => {
-    state.managementTab = "fornecedores";
-    window.location.hash = "gestao";
-    setRoute("gestao");
-  });
+  $("#openManagement").addEventListener("click", () => openManagementTab("fornecedores"));
+  $("#openEvents").addEventListener("click", () => openManagementTab("eventos"));
 
   window.addEventListener("hashchange", () => {
     setRoute(window.location.hash.replace("#", "") || "comando");
   });
 }
 
+// Telas que viraram parte de outra (passo 5a): o endereco antigo abre a tela nova
+// e rola ate o bloco correspondente.
+const ROUTE_ALIASES = {
+  radar: { route: "comando", anchor: "radar" },
+  "fornecedor-360": { route: "carteira", anchor: "fornecedor-360" }
+};
+
+// Titulo (ate 4 palavras) e subtitulo (1 linha) de cada tela.
+const SCREEN_HEADERS = {
+  comando: { title: "Risco da carteira", subtitle: "" },
+  carteira: { title: "Fazendas", subtitle: "Clique no nome para ver a ficha." },
+  planos: { title: "Planos de ação", subtitle: "Ações preventivas abertas e concluídas." },
+  gestao: { title: "Cadastros", subtitle: "Fazendas e lançamentos do gestor." },
+  edge: { title: "Sensores simulados", subtitle: "Modo demonstração: os dados não são reais." },
+  impacto: { title: "Simulador de impacto", subtitle: "Modo apresentação." }
+};
+
+// Telas fora do menu marcam o item do menu de onde vieram.
+const NAV_PARENT = { gestao: "carteira" };
+
+function updateHeader() {
+  const header = SCREEN_HEADERS[state.route] || SCREEN_HEADERS.comando;
+  $("#screenTitle").textContent = header.title;
+  $("#screenSubtitle").textContent = state.route === "comando" ? (state.painelDecisao || "") : header.subtitle;
+}
+
 function setRoute(route) {
+  const alias = ROUTE_ALIASES[route];
+  if (alias) {
+    route = alias.route;
+    history.replaceState(null, "", `#${route}`);
+    if (alias.anchor === "fornecedor-360") state.fichaAberta = true;
+  }
+  if (!$$(".route").some((section) => section.dataset.view === route)) {
+    route = "comando";
+    history.replaceState(null, "", "#comando");
+  }
   state.route = route;
+  const navRoute = NAV_PARENT[route] || route;
   $$(".route").forEach((section) => section.classList.toggle("active", section.dataset.view === route));
-  $$(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.route === route));
+  $$(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.route === navRoute));
   render();
+  if (alias) {
+    const anchor = document.getElementById(alias.anchor);
+    const details = anchor?.closest("details");
+    if (details) details.open = true;
+    anchor?.scrollIntoView({ block: "start" });
+  }
+}
+
+function clearFilters() {
+  $("#riskFilter").value = "Todos";
+  $("#dairyFilter").value = "Todos";
+  $("#regionFilter").value = "Todos";
+  $("#searchFilter").value = "";
+}
+
+function openManagementTab(tab) {
+  state.managementTab = tab;
+  // pushState nao dispara hashchange: a tela e desenhada uma vez so.
+  history.pushState(null, "", "#gestao");
+  setRoute("gestao");
+}
+
+// Abre a ficha da fazenda na tela Fazendas (usado pelo Painel).
+function openSupplier(id) {
+  if (!getFilteredSuppliers().some((item) => item.id === id)) clearFilters();
+  state.selectedSupplier = id;
+  state.fichaAberta = true;
+  // pushState nao dispara hashchange: evita redesenhar a ficha e perder o foco.
+  history.pushState(null, "", "#carteira");
+  setRoute("carteira");
+  $("#fornecedor-360")?.scrollIntoView({ block: "start" });
+  $("#fornecedor-360 h2")?.focus();
 }
 
 function getFilteredSuppliers() {
@@ -509,9 +573,15 @@ function shouldUseApiAggregates() {
     && !$("#searchFilter")?.value.trim();
 }
 
+function updateMoreOptionsLabel() {
+  const ativos = ["riskFilter", "dairyFilter", "regionFilter"].filter((id) => $(`#${id}`).value !== "Todos").length;
+  $("#maisOpcoesResumo").textContent = ativos ? `Mais opções (${ativos} ${ativos === 1 ? "filtro ativo" : "filtros ativos"})` : "Mais opções";
+}
+
 function render() {
   const data = getFilteredSuppliers();
-  renderCommand(data);
+  updateMoreOptionsLabel();
+  renderCommand(suppliers);
   renderPortfolio(data);
   renderRadar();
   renderSupplier360(data);
@@ -519,6 +589,7 @@ function render() {
   renderPlans(data);
   renderEdge();
   renderImpact(data);
+  updateHeader();
 }
 
 const RADAR_DIM_LABELS = { produtor: "Produtor", rota: "Rota", laticinio: "Laticínio" };
@@ -707,54 +778,39 @@ function sparkline(serie) {
   `;
 }
 
+// Painel (passo 5a enxuto): 3 numeros + prioridades da semana. Distribuicao,
+// qualidade e o radar completo ficam recolhidos em "Ver detalhes do risco".
+// Usa sempre a carteira inteira (os filtros ficam na tela Fazendas).
 function renderCommand(data) {
-  const portfolio = shouldUseApiAggregates() ? state.apiData.portfolio : null;
-  const quality = shouldUseApiAggregates() ? state.apiData.qualitySummary : null;
-  const training = shouldUseApiAggregates() ? state.apiData.trainingSummary : null;
+  const portfolio = state.apiOnline ? state.apiData.portfolio : null;
+  const quality = state.apiOnline ? state.apiData.qualitySummary : null;
   const riskVolume = portfolio?.litrosRisco ?? sum(data.filter((item) => ["Alto", "Médio"].includes(item.classeRisco)), "litrosDia");
   const avgRisk = portfolio?.scoreMedio ?? avg(data, "risco");
   const critical = portfolio?.criticos ?? data.filter((item) => item.classeRisco === "Alto").length;
   const attention = portfolio?.atencao ?? data.filter((item) => item.classeRisco === "Médio").length;
-  const eventImpact = portfolio?.impactoGerencialLitros ?? sum(events, "impactoLitros");
   const topRisk = data.slice().sort((a, b) => b.risco - a.risco)[0];
+  // Subtitulo de 1 linha: os litros em risco ja estao no primeiro numero.
+  state.painelDecisao = `Prioridade: ${topRisk?.nome || "fazendas críticas"}.`;
 
   $("#comando").innerHTML = `
-    <div class="kpi-grid">
-      ${kpi("Litros por dia em risco", `${number.format(riskVolume)} L`, "Fornecedores em risco alto ou médio")}
-      ${kpi("Fornecedores críticos", critical, `${attention} em atenção`)}
-      ${kpi("Score médio de risco", decimal.format(avgRisk), "Carteira filtrada")}
-      ${kpi("Impacto gerencial", `${number.format(eventImpact)} L`, "Eventos registrados pelo gestor")}
+    <div class="kpi-grid kpi-grid-3">
+      ${kpi("Litros por dia em risco", `${number.format(riskVolume)} L`, "Fazendas em risco alto ou médio")}
+      ${kpi("Fazendas críticas", critical, `${attention} em atenção`)}
+      ${kpi("Score médio de risco", decimal.format(avgRisk), "Carteira inteira")}
     </div>
 
+    <section class="panel">
+      <h2>Prioridade da semana</h2>
+      ${supplierTable(data.slice().sort((a, b) => b.risco - a.risco).slice(0, 5), false, false, true)}
+    </section>
+  `;
+
+  $$("#comando [data-supplier]").forEach((button) => {
+    button.addEventListener("click", () => openSupplier(button.dataset.supplier));
+  });
+
+  $("#comando-extra").innerHTML = `
     <div class="grid-2">
-      <section class="panel">
-        <h2>Prioridade da semana</h2>
-        ${supplierTable(data.slice().sort((a, b) => b.risco - a.risco).slice(0, 6), false)}
-      </section>
-      <section class="panel intelligence-panel">
-        <div>
-          <p class="eyebrow">Leitura operacional</p>
-          <h2>Decisão recomendada para hoje</h2>
-          <p class="decision-copy">
-            Priorizar ${topRisk?.nome || "fornecedores críticos"} e proteger ${number.format(riskVolume)} L/dia com ações de campo, qualidade e logística.
-          </p>
-        </div>
-        <div class="insight-grid">
-          ${insightItem("Carteira monitorada", `${number.format(portfolio?.fornecedores ?? suppliers.length)} fornecedores`)}
-          ${insightItem("Base analítica", `${number.format(training?.linhas ?? 0)} registros`)}
-          ${insightItem("Qualidade crítica", `${number.format(quality?.fornecedoresQualidadeCritica ?? data.filter((item) => item.scoreQualidade >= 70).length)} fornecedores`)}
-          ${insightItem("Eventos rastreados", `${number.format(events.length)} lançamentos`)}
-        </div>
-        <div class="signal-list">
-          <span>Volume em risco</span>
-          <span>CCS e CBT</span>
-          <span>Rota e acesso</span>
-          <span>Impacto financeiro</span>
-        </div>
-      </section>
-    </div>
-
-    <div class="grid-3" style="margin-top: 18px;">
       <section class="panel">
         <h2>Distribuição de risco</h2>
         ${riskBars(data)}
@@ -765,27 +821,34 @@ function renderCommand(data) {
         ${barRow("CBT média", quality?.cbtMedia ?? avg(data, "cbt"), 300)}
         ${barRow("Descarte", quality?.descartePct ?? avg(data, "descartePct"), 5)}
       </section>
-      <section class="panel">
-        <h2>Rastreabilidade</h2>
-        <p class="muted">Fornecedores cadastrados, variáveis gerenciais e eventos ficam disponíveis para decisão e futura integração com DuckDB/API.</p>
-        <p><strong>${number.format(suppliers.length)}</strong> fornecedores na carteira</p>
-        <p><strong>${number.format(events.length)}</strong> lançamentos gerenciais</p>
-      </section>
     </div>
   `;
 }
 
 function renderPortfolio(data) {
   $("#carteira").innerHTML = `
-    <section class="panel">
-      <h2>Carteira de fornecedores</h2>
-      <p class="muted">Ranking por risco composto de volume, qualidade, logística, continuidade e eventos gerenciais.</p>
-      ${supplierTable(data.slice().sort((a, b) => b.risco - a.risco), true)}
+    <section class="panel" aria-label="Carteira ordenada por risco">
+      ${supplierTable(data.slice().sort((a, b) => b.risco - a.risco), true, false, true)}
     </section>
   `;
+
+  $$("#carteira [data-supplier]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.selectedSupplier = button.dataset.supplier;
+      state.fichaAberta = true;
+      renderPortfolio(getFilteredSuppliers());
+      renderSupplier360(getFilteredSuppliers());
+      $("#fornecedor-360")?.scrollIntoView({ block: "start" });
+      $("#fornecedor-360 h2")?.focus();
+    });
+  });
 }
 
 function renderSupplier360(data) {
+  if (!state.fichaAberta) {
+    $("#fornecedor-360").innerHTML = "";
+    return;
+  }
   const list = data.length ? data : suppliers;
   if (!list.some((item) => item.id === state.selectedSupplier)) {
     state.selectedSupplier = list[0]?.id || "";
@@ -794,22 +857,10 @@ function renderSupplier360(data) {
   const supplierEvents = events.filter((item) => item.idFornecedor === supplier.id);
 
   $("#fornecedor-360").innerHTML = `
-    <div class="supplier-layout">
-      <section class="panel">
-        <h2>Selecionar fornecedor</h2>
-        <div class="supplier-list">
-          ${list.map((item) => `
-            <button class="supplier-button ${item.id === supplier.id ? "active" : ""}" data-supplier="${item.id}">
-              <strong>${item.nome}</strong>
-              <small>${item.municipio} - ${item.polo} - ${item.laticinio}</small>
-              <span class="risk-pill risk-${item.classeRisco}">${item.classeRisco}</span>
-            </button>
-          `).join("")}
-        </div>
-      </section>
-
-      <section class="panel">
-        <h2>${supplier.nome}</h2>
+    <div>
+      <section class="panel" aria-live="polite">
+        <p class="eyebrow">Detalhe da fazenda</p>
+        <h2 tabindex="-1">${supplier.nome}</h2>
         <p class="muted">${supplier.municipio} - ${supplier.sistema} - ${supplier.laticinio}</p>
         <div class="score-grid">
           ${scoreCard("Risco", supplier.risco)}
@@ -838,20 +889,22 @@ function renderSupplier360(data) {
     </div>
   `;
 
-  $$("#fornecedor-360 [data-supplier]").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.selectedSupplier = button.dataset.supplier;
-      renderSupplier360(getFilteredSuppliers());
-    });
-  });
+}
+
+// Onboarding e ferramenta interna: so aparece com ?modo=admin no endereco.
+// Esconder nao e seguranca: a API continua exigindo a chave (ver passo 5e).
+function isAdminMode() {
+  return new URLSearchParams(window.location.search).get("modo") === "admin";
 }
 
 function renderManagement() {
+  if (state.managementTab === "onboarding" && !isAdminMode()) state.managementTab = "fornecedores";
   $("#gestao").innerHTML = `
+    <a class="back-link" href="#carteira">← Voltar para Fazendas</a>
     <div class="tabs">
-      <button class="tab-button ${state.managementTab === "fornecedores" ? "active" : ""}" data-management-tab="fornecedores">Cadastro de fornecedores</button>
-      <button class="tab-button ${state.managementTab === "eventos" ? "active" : ""}" data-management-tab="eventos">Lançamentos gerenciais</button>
-      <button class="tab-button ${state.managementTab === "onboarding" ? "active" : ""}" data-management-tab="onboarding">Onboarding</button>
+      <button class="tab-button ${state.managementTab === "fornecedores" ? "active" : ""}" data-management-tab="fornecedores">Fazendas</button>
+      <button class="tab-button ${state.managementTab === "eventos" ? "active" : ""}" data-management-tab="eventos">Lançamentos</button>
+      ${isAdminMode() ? `<button class="tab-button ${state.managementTab === "onboarding" ? "active" : ""}" data-management-tab="onboarding">Onboarding</button>` : ""}
     </div>
     ${state.managementTab === "fornecedores" ? supplierForm() : state.managementTab === "eventos" ? eventForm() : onboardingForm()}
   `;
@@ -892,7 +945,7 @@ function supplierForm() {
           ${textarea("financeiros", "Variáveis financeiras", editing?.financeiros || "")}
           <div class="wide form-actions">
             <button class="primary-button" type="submit">${editing ? "Atualizar fornecedor" : "Salvar fornecedor"}</button>
-            <button class="ghost-button" type="button" id="resetSupplierForm">Limpar formulário</button>
+            ${editing ? `<button class="ghost-button" type="button" id="resetSupplierForm">Cancelar edição</button>` : ""}
           </div>
         </form>
       </section>
@@ -1063,7 +1116,7 @@ function bindSupplierForm() {
     render();
   });
 
-  $("#resetSupplierForm").addEventListener("click", () => {
+  $("#resetSupplierForm")?.addEventListener("click", () => {
     state.editingSupplierId = null;
     renderManagement();
   });
@@ -1335,18 +1388,12 @@ function renderPlans(data) {
     ? state.apiData.actionPlanEffectiveness
     : buildPlanEffectiveness(plans);
   $("#planos").innerHTML = `
+    <div class="kpi-grid kpi-grid-3">
+      ${kpi("Planos abertos", openPlans.length, `${number.format(expectedLiters)} L/dia a proteger`)}
+      ${kpi("Planos concluídos", completedPlans.length, "Histórico de execução")}
+      ${kpi("Resultado concluído", `${number.format(realizedLiters)} L`, `${money.format(realizedValue)} realizados`)}
+    </div>
     <section class="panel">
-      <h2>Planos de ação</h2>
-      <p class="muted">Fila de execução para campo, qualidade, logística e relacionamento com fornecedores.</p>
-      <div class="topbar-actions" style="margin-bottom: 18px;">
-        <button class="ghost-button" type="button" id="syncSuggestedPlans">Sincronizar sugestões</button>
-      </div>
-      <div class="kpi-grid">
-        ${kpi("Planos abertos", openPlans.length, "Ações priorizadas por risco")}
-        ${kpi("Planos concluídos", completedPlans.length, "Histórico de execução")}
-        ${kpi("Meta aberta", `${number.format(expectedLiters)} L`, "Proteção esperada em aberto")}
-        ${kpi("Resultado concluído", `${number.format(realizedLiters)} L`, `${money.format(realizedValue)} realizados`)}
-      </div>
       <div class="action-grid">
         ${plans.map((plan) => `
           <article class="action-card">
@@ -1374,10 +1421,15 @@ function renderPlans(data) {
                 <button class="icon-button" type="button" data-toggle-plan="${plan.id}">
                   ${plan.status === "Concluido" ? "Reabrir" : "Concluir"}
                 </button>
-                <button class="icon-button" type="button" data-edit-plan="${plan.id}">
-                  ${state.editingPlanId === String(plan.id) ? "Fechar edição" : "Atualizar"}
-                </button>
-                <button class="icon-button danger" type="button" data-delete-plan="${plan.id}">Excluir</button>
+                <details class="row-more" ${state.editingPlanId === String(plan.id) ? "open" : ""}>
+                  <summary aria-label="Mais ações para ${escapeHtml(plan.titulo)}">Mais</summary>
+                  <div class="row-more-menu">
+                    <button class="icon-button" type="button" data-edit-plan="${plan.id}">
+                      ${state.editingPlanId === String(plan.id) ? "Fechar edição" : "Atualizar"}
+                    </button>
+                    <button class="icon-button danger" type="button" data-delete-plan="${plan.id}">Excluir</button>
+                  </div>
+                </details>
               </div>
             </div>
             ${state.editingPlanId === String(plan.id) ? `
@@ -1415,9 +1467,14 @@ function renderPlans(data) {
         `).join("")}
       </div>
     </section>
-    <section class="panel" style="margin-top: 18px;">
-      <h2>Painel de efetividade</h2>
-      <p class="muted">Leitura consolidada dos planos concluídos para entender o que realmente entregou resultado.</p>
+    <details class="route-block more-details" id="planosMais" ${state.planosMaisAberto ? "open" : ""}>
+    <summary>Mais opções</summary>
+    <div class="screen-actions">
+      <button class="ghost-button" type="button" id="syncSuggestedPlans">Sincronizar sugestões</button>
+    </div>
+    <section class="panel">
+      <h2>Efetividade</h2>
+      <p class="muted">O que os planos concluídos entregaram.</p>
       <div class="kpi-grid">
         ${kpi("Efetividade total", `${decimal.format(effectiveness.resumo.efetividadePct || 0)}%`, `${number.format(effectiveness.resumo.planosConcluidos || 0)} planos concluídos`)}
         ${kpi("Meta consolidada", `${number.format(effectiveness.resumo.metaLitros || 0)} L`, money.format(effectiveness.resumo.metaValor || 0))}
@@ -1439,7 +1496,12 @@ function renderPlans(data) {
         </section>
       </div>
     </section>
+    </details>
   `;
+  // Mantem "Mais opcoes" aberto entre um redesenho e outro.
+  $("#planosMais").addEventListener("toggle", (event) => {
+    state.planosMaisAberto = event.target.open;
+  });
   bindPlanActions(data);
 }
 
@@ -1580,7 +1642,7 @@ function renderEdge() {
   `;
 }
 
-function supplierTable(data, extended, manageable = false) {
+function supplierTable(data, extended, manageable = false, openable = false) {
   if (!data.length) return `<p class="muted">Nenhum fornecedor encontrado com os filtros atuais.</p>`;
   return `
     <div class="table-wrap">
@@ -1601,7 +1663,9 @@ function supplierTable(data, extended, manageable = false) {
         <tbody>
           ${data.map((item) => `
             <tr>
-              <td><strong>${item.nome}</strong><br><span class="muted">${item.municipio} - ID ${item.id}</span></td>
+              <td>${openable
+                ? `<button class="link-button ${state.fichaAberta && item.id === state.selectedSupplier ? "active" : ""}" type="button" data-supplier="${escapeHtml(item.id)}" aria-label="Ver detalhe de ${escapeHtml(item.nome)}">${escapeHtml(item.nome)}</button>`
+                : `<strong>${item.nome}</strong>`}<br><span class="muted">${item.municipio} - ID ${item.id}</span></td>
               <td>${item.laticinio}</td>
               <td>${item.polo}</td>
               <td><span class="risk-pill risk-${item.classeRisco}">${item.classeRisco}</span></td>
@@ -1611,10 +1675,13 @@ function supplierTable(data, extended, manageable = false) {
               ${extended ? `<td>${item.recomendacao}</td>` : ""}
               ${manageable ? `
                 <td>
-                  <div class="table-actions">
-                    <button class="icon-button" type="button" data-edit-supplier="${item.id}">Editar</button>
-                    <button class="icon-button danger" type="button" data-delete-supplier="${item.id}">Inativar</button>
-                  </div>
+                  <details class="row-more">
+                    <summary aria-label="Mais ações para ${escapeHtml(item.nome)}">Mais</summary>
+                    <div class="row-more-menu">
+                      <button class="icon-button" type="button" data-edit-supplier="${item.id}">Editar</button>
+                      <button class="icon-button danger" type="button" data-delete-supplier="${item.id}">Inativar</button>
+                    </div>
+                  </details>
                 </td>
               ` : ""}
             </tr>
@@ -1669,7 +1736,8 @@ function detail(label, value) {
 }
 
 function riskBars(data) {
-  const apiDistribution = shouldUseApiAggregates() ? state.apiData.riskDistribution : null;
+  // So o Painel usa: carteira inteira, sem filtros.
+  const apiDistribution = state.apiOnline ? state.apiData.riskDistribution : null;
   const counts = Array.isArray(apiDistribution) ? apiDistribution.map((item) => ({
     label: item.classeRisco,
     value: item.fornecedores
@@ -1708,10 +1776,6 @@ function scoreCard(label, value) {
 
 function impactCard(value, label) {
   return `<article class="impact-card"><strong>${value}</strong><p class="muted">${label}</p></article>`;
-}
-
-function insightItem(label, value) {
-  return `<article class="insight-item"><span>${label}</span><strong>${value}</strong></article>`;
 }
 
 function buildActionPlans(data) {

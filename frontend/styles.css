@@ -48,7 +48,8 @@ textarea {
 .app-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 292px minmax(0, 1fr);
+  /* Largura justa para a frase da marca caber em 1 linha (12px). */
+  grid-template-columns: 280px minmax(0, 1fr);
 }
 
 .sidebar {
@@ -58,7 +59,8 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 30px;
-  padding: 24px 18px;
+  /* Topo igual ao do .main (28px): marca alinhada com o titulo da tela. */
+  padding: 28px 18px;
   background: var(--surface);
   border-right: 1px solid var(--line);
 }
@@ -91,6 +93,7 @@ textarea {
 
 .brand small {
   margin-top: 2px;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 12px;
 }
@@ -101,6 +104,9 @@ textarea {
 }
 
 .nav-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
   color: var(--muted);
   text-decoration: none;
   padding: 12px 14px;
@@ -124,12 +130,6 @@ textarea {
   line-height: 1.4;
 }
 
-.sidebar-footer strong {
-  display: block;
-  margin-top: 4px;
-  color: var(--ink);
-}
-
 .status-dot {
   width: 9px;
   height: 9px;
@@ -140,10 +140,6 @@ textarea {
 
 .status-dot.offline {
   background: var(--amber);
-}
-
-#apiStatus.offline strong {
-  color: var(--muted);
 }
 
 .main {
@@ -191,19 +187,23 @@ h3 {
   margin-bottom: 8px;
 }
 
+/* Subtitulo da tela: sempre 1 linha (regra 4-1-3-3). */
+.topbar > div {
+  min-width: 0;
+}
+
+#screenSubtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .builder-note {
   max-width: 720px;
   margin: 12px 0 0;
   color: var(--muted);
   font-size: 15px;
   line-height: 1.55;
-}
-
-.topbar-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 .primary-button,
@@ -236,7 +236,7 @@ h3 {
 
 .filters {
   display: grid;
-  grid-template-columns: 160px 160px 220px minmax(240px, 1fr);
+  grid-template-columns: 160px 160px 200px minmax(200px, 1fr) auto;
   gap: 12px;
   margin-bottom: 22px;
 }
@@ -278,6 +278,122 @@ textarea {
   display: block;
 }
 
+/* Passo 5a: blocos que vieram de outra tela (radar no Painel, detalhe em Fazendas). */
+.route-block {
+  margin-top: 18px;
+  scroll-margin-top: 18px;
+}
+
+/* Detalhes recolhidos do Painel. */
+.more-details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.more-details > summary:focus-visible,
+.back-link:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* Acoes da tela Fazendas (Nova fazenda, Lancamentos). */
+.screen-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.filters-reset {
+  align-self: end;
+}
+
+.screen-actions .search-field {
+  flex: 1 1 260px;
+  display: grid;
+  gap: 6px;
+}
+
+.screen-actions {
+  align-items: end;
+}
+
+#maisOpcoes .filters {
+  margin-top: 8px;
+}
+
+/* Acoes secundarias de uma linha ou cartao, abertas so quando pedidas. */
+.row-more {
+  position: relative;
+  display: inline-block;
+}
+
+.row-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+}
+
+.row-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.row-more > summary:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.row-more-menu {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 14px;
+  color: var(--teal);
+  font-weight: 700;
+}
+
+/* Nome da fazenda na tabela: abre o detalhe. */
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--teal);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:hover,
+.link-button.active {
+  color: var(--teal);
+}
+
+.link-button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -285,9 +401,13 @@ textarea {
   margin-bottom: 18px;
 }
 
+/* Painel e Planos: 3 numeros por linha (depois de .kpi-grid para valer). */
+.kpi-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .kpi,
 .panel,
-.supplier-button,
 .action-card,
 .impact-card {
   background: var(--surface);
@@ -337,52 +457,6 @@ textarea {
 .panel {
   padding: 18px;
   min-width: 0;
-}
-
-.intelligence-panel {
-  min-height: 300px;
-  display: grid;
-  align-content: space-between;
-  gap: 18px;
-  background: var(--surface);
-}
-
-.intelligence-panel .eyebrow {
-  margin-bottom: 8px;
-}
-
-.decision-copy {
-  margin-bottom: 0;
-  color: var(--muted);
-  line-height: 1.55;
-}
-
-.insight-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.insight-item {
-  min-height: 82px;
-  display: grid;
-  align-content: center;
-  gap: 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--soft);
-  padding: 12px;
-}
-
-.insight-item span {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.insight-item strong {
-  font-size: 20px;
 }
 
 .signal-list {
@@ -588,36 +662,11 @@ td {
   height: 14px;
 }
 
-.supplier-layout,
 .management-layout,
 .simulator {
   display: grid;
   grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
   gap: 18px;
-}
-
-.supplier-list {
-  display: grid;
-  gap: 8px;
-}
-
-.supplier-button {
-  display: grid;
-  gap: 5px;
-  width: 100%;
-  text-align: left;
-  color: var(--ink);
-  padding: 12px;
-  cursor: pointer;
-}
-
-.supplier-button.active {
-  border-color: var(--teal);
-  box-shadow: inset 4px 0 0 var(--teal);
-}
-
-.supplier-button small {
-  color: var(--muted);
 }
 
 .score-grid,
@@ -702,7 +751,7 @@ td {
 }
 
 .tab-button {
-  min-height: 38px;
+  min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
@@ -808,13 +857,17 @@ input[type="range"] {
     height: auto;
   }
 
+  /* 3 itens lado a lado: sem a sobra 2 + 1. */
   .nav-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .nav-link {
+    justify-content: center;
   }
 
   .topbar,
   .grid-2,
-  .supplier-layout,
   .management-layout,
   .simulator {
     display: grid;
@@ -827,6 +880,11 @@ input[type="range"] {
   .impact-grid,
   .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 3 numeros continuam em 3 colunas no tablet. */
+  .kpi-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .action-card {
@@ -849,9 +907,35 @@ input[type="range"] {
   .score-grid,
   .impact-grid,
   .grid-3,
+  .kpi-grid-3,
   .detail-grid,
-  .form-grid,
-  .nav-list {
+  .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Celular: menu como barra baixa de 3 botoes; o conteudo aparece logo. */
+  .sidebar {
+    gap: 12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    font-size: 11px;
+  }
+
+  .brand small,
+  .sidebar-footer {
+    display: none;
+  }
+
+  .nav-list {
+    gap: 6px;
+  }
+
+  .nav-link {
+    padding: 0 8px;
   }
 }
