@@ -48,7 +48,8 @@ textarea {
 .app-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 292px minmax(0, 1fr);
+  /* Largura justa para a frase da marca caber em 1 linha (12px). */
+  grid-template-columns: 280px minmax(0, 1fr);
 }
 
 .sidebar {
@@ -58,7 +59,8 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 30px;
-  padding: 24px 18px;
+  /* Topo igual ao do .main (28px): marca alinhada com o titulo da tela. */
+  padding: 28px 18px;
   background: var(--surface);
   border-right: 1px solid var(--line);
 }
@@ -91,6 +93,7 @@ textarea {
 
 .brand small {
   margin-top: 2px;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 12px;
 }
@@ -101,6 +104,9 @@ textarea {
 }
 
 .nav-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
   color: var(--muted);
   text-decoration: none;
   padding: 12px 14px;
@@ -124,12 +130,6 @@ textarea {
   line-height: 1.4;
 }
 
-.sidebar-footer strong {
-  display: block;
-  margin-top: 4px;
-  color: var(--ink);
-}
-
 .status-dot {
   width: 9px;
   height: 9px;
@@ -140,10 +140,6 @@ textarea {
 
 .status-dot.offline {
   background: var(--amber);
-}
-
-#apiStatus.offline strong {
-  color: var(--muted);
 }
 
 .main {
@@ -755,7 +751,7 @@ td {
 }
 
 .tab-button {
-  min-height: 38px;
+  min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
@@ -861,8 +857,13 @@ input[type="range"] {
     height: auto;
   }
 
+  /* 3 itens lado a lado: sem a sobra 2 + 1. */
   .nav-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .nav-link {
+    justify-content: center;
   }
 
   .topbar,
@@ -879,6 +880,11 @@ input[type="range"] {
   .impact-grid,
   .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 3 numeros continuam em 3 colunas no tablet. */
+  .kpi-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .action-card {
@@ -901,9 +907,35 @@ input[type="range"] {
   .score-grid,
   .impact-grid,
   .grid-3,
+  .kpi-grid-3,
   .detail-grid,
-  .form-grid,
-  .nav-list {
+  .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Celular: menu como barra baixa de 3 botoes; o conteudo aparece logo. */
+  .sidebar {
+    gap: 12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    font-size: 11px;
+  }
+
+  .brand small,
+  .sidebar-footer {
+    display: none;
+  }
+
+  .nav-list {
+    gap: 6px;
+  }
+
+  .nav-link {
+    padding: 0 8px;
   }
 }
