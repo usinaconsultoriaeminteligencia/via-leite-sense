@@ -34,14 +34,10 @@
         </a>
 
         <nav class="nav-list">
-          <a class="nav-link active" href="#comando" data-route="comando">Painel executivo</a>
+          <a class="nav-link active" href="#comando" data-route="comando">Painel</a>
           <a class="nav-link" href="#carteira" data-route="carteira">Fazendas</a>
-          <a class="nav-link" href="#radar" data-route="radar">Radar de Risco</a>
-          <a class="nav-link" href="#fornecedor-360" data-route="fornecedor-360">Fazenda 360</a>
-          <a class="nav-link" href="#gestao" data-route="gestao">Operação</a>
-          <a class="nav-link" href="#planos" data-route="planos">Planos inteligentes</a>
-          <a class="nav-link" href="#edge" data-route="edge">Via Leite Edge</a>
-          <a class="nav-link" href="#impacto" data-route="impacto">Pitch mode</a>
+          <a class="nav-link" href="#planos" data-route="planos">Planos</a>
+          <a class="nav-link" href="#gestao" data-route="gestao">Cadastros</a>
         </nav>
 
         <div class="sidebar-footer" id="apiStatus">
@@ -96,12 +92,19 @@
           </label>
         </section>
 
-        <section class="route active" id="comando" data-view="comando"></section>
-        <section class="route" id="carteira" data-view="carteira"></section>
-        <section class="route" id="radar" data-view="radar"></section>
-        <section class="route" id="fornecedor-360" data-view="fornecedor-360"></section>
+        <!-- Painel = resumo + radar de risco; Fazendas = lista + detalhe.
+             Os enderecos antigos #radar e #fornecedor-360 sao redirecionados no app.js. -->
+        <section class="route active" data-view="comando">
+          <div id="comando"></div>
+          <div class="route-block" id="radar"></div>
+        </section>
+        <section class="route" data-view="carteira">
+          <div id="carteira"></div>
+          <div class="route-block" id="fornecedor-360"></div>
+        </section>
         <section class="route" id="gestao" data-view="gestao"></section>
         <section class="route" id="planos" data-view="planos"></section>
+        <!-- Fora do menu (decisao D1): so por endereco direto ate o modo demonstracao (passo 5e). -->
         <section class="route" id="edge" data-view="edge"></section>
         <section class="route" id="impacto" data-view="impacto"></section>
       </main>

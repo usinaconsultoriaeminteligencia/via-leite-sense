@@ -10,8 +10,14 @@ Regras de contagem (mesmas da auditoria):
 - ACAO: botao, link, envio ou controle que faz algo diferente. Repetido por
   linha de tabela conta uma vez. Links de menu e abas nao contam como acao.
 
-Uso:  python docs/auditoria_ux_contagem.py
-Sai com codigo 1 se os totais nao baterem com 11 / 2 / 11 / 26.
+Uso:
+  python docs/auditoria_ux_contagem.py                     mostra os totais de hoje
+                                                           e a diferenca para a auditoria
+  python docs/auditoria_ux_contagem.py --checar-auditoria  sai com codigo 1 se nao der
+                                                           11 / 2 / 11 / 26 (o estado do
+                                                           commit ba7016f, de 04/12/2026)
+
+Telas que saem do menu (ex.: Edge e Pitch mode, desde o passo 5a) nao entram na contagem.
 """
 
 from __future__ import annotations
@@ -21,6 +27,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1] / "frontend"
+# Totais da auditoria de 04/12/2026 (commit ba7016f).
 ESPERADO = {"telas": 11, "menus": 2, "itens": 11, "acoes": 26}
 
 
@@ -100,16 +107,17 @@ def contar() -> dict[str, object]:
 
 
 def main() -> int:
+    checar = "--checar-auditoria" in sys.argv[1:]
     resultado = contar()
     for chave, valor in resultado["_detalhe"].items():
         print(f"  {chave}: {valor}")
     ok = True
     for chave, esperado in ESPERADO.items():
         achado = resultado[chave]
-        marca = "OK" if achado == esperado else "DIFERENTE"
+        marca = "igual" if achado == esperado else f"{achado - esperado:+d}"
         ok = ok and achado == esperado
-        print(f"{chave:>6}: {achado} (esperado {esperado}) {marca}")
-    return 0 if ok else 1
+        print(f"{chave:>6}: {achado} (auditoria: {esperado}) {marca}")
+    return 0 if ok or not checar else 1
 
 
 if __name__ == "__main__":

@@ -478,11 +478,29 @@ function bindEvents() {
   });
 }
 
+// Telas que viraram parte de outra (passo 5a): o endereco antigo abre a tela nova
+// e rola ate o bloco correspondente.
+const ROUTE_ALIASES = {
+  radar: { route: "comando", anchor: "radar" },
+  "fornecedor-360": { route: "carteira", anchor: "fornecedor-360" }
+};
+
 function setRoute(route) {
+  const alias = ROUTE_ALIASES[route];
+  if (alias) {
+    route = alias.route;
+    history.replaceState(null, "", `#${route}`);
+  }
+  if (!$$(".route").some((section) => section.dataset.view === route)) {
+    route = "comando";
+  }
   state.route = route;
   $$(".route").forEach((section) => section.classList.toggle("active", section.dataset.view === route));
   $$(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.route === route));
   render();
+  if (alias) {
+    document.getElementById(alias.anchor)?.scrollIntoView({ block: "start" });
+  }
 }
 
 function getFilteredSuppliers() {
@@ -779,10 +797,20 @@ function renderPortfolio(data) {
   $("#carteira").innerHTML = `
     <section class="panel">
       <h2>Carteira de fornecedores</h2>
-      <p class="muted">Ranking por risco composto de volume, qualidade, logística, continuidade e eventos gerenciais.</p>
-      ${supplierTable(data.slice().sort((a, b) => b.risco - a.risco), true)}
+      <p class="muted">Ranking por risco composto de volume, qualidade, logística, continuidade e eventos gerenciais. Clique no nome para ver o detalhe.</p>
+      ${supplierTable(data.slice().sort((a, b) => b.risco - a.risco), true, false, true)}
     </section>
   `;
+
+  $$("#carteira [data-supplier]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.selectedSupplier = button.dataset.supplier;
+      renderPortfolio(getFilteredSuppliers());
+      renderSupplier360(getFilteredSuppliers());
+      $("#fornecedor-360")?.scrollIntoView({ block: "start" });
+      $("#fornecedor-360 h2")?.focus();
+    });
+  });
 }
 
 function renderSupplier360(data) {
@@ -794,22 +822,10 @@ function renderSupplier360(data) {
   const supplierEvents = events.filter((item) => item.idFornecedor === supplier.id);
 
   $("#fornecedor-360").innerHTML = `
-    <div class="supplier-layout">
-      <section class="panel">
-        <h2>Selecionar fornecedor</h2>
-        <div class="supplier-list">
-          ${list.map((item) => `
-            <button class="supplier-button ${item.id === supplier.id ? "active" : ""}" data-supplier="${item.id}">
-              <strong>${item.nome}</strong>
-              <small>${item.municipio} - ${item.polo} - ${item.laticinio}</small>
-              <span class="risk-pill risk-${item.classeRisco}">${item.classeRisco}</span>
-            </button>
-          `).join("")}
-        </div>
-      </section>
-
-      <section class="panel">
-        <h2>${supplier.nome}</h2>
+    <div>
+      <section class="panel" aria-live="polite">
+        <p class="eyebrow">Detalhe da fazenda</p>
+        <h2 tabindex="-1">${supplier.nome}</h2>
         <p class="muted">${supplier.municipio} - ${supplier.sistema} - ${supplier.laticinio}</p>
         <div class="score-grid">
           ${scoreCard("Risco", supplier.risco)}
@@ -838,12 +854,6 @@ function renderSupplier360(data) {
     </div>
   `;
 
-  $$("#fornecedor-360 [data-supplier]").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.selectedSupplier = button.dataset.supplier;
-      renderSupplier360(getFilteredSuppliers());
-    });
-  });
 }
 
 function renderManagement() {
@@ -1580,7 +1590,7 @@ function renderEdge() {
   `;
 }
 
-function supplierTable(data, extended, manageable = false) {
+function supplierTable(data, extended, manageable = false, openable = false) {
   if (!data.length) return `<p class="muted">Nenhum fornecedor encontrado com os filtros atuais.</p>`;
   return `
     <div class="table-wrap">
@@ -1601,7 +1611,9 @@ function supplierTable(data, extended, manageable = false) {
         <tbody>
           ${data.map((item) => `
             <tr>
-              <td><strong>${item.nome}</strong><br><span class="muted">${item.municipio} - ID ${item.id}</span></td>
+              <td>${openable
+                ? `<button class="link-button ${item.id === state.selectedSupplier ? "active" : ""}" type="button" data-supplier="${item.id}" aria-label="Ver detalhe de ${item.nome}">${item.nome}</button>`
+                : `<strong>${item.nome}</strong>`}<br><span class="muted">${item.municipio} - ID ${item.id}</span></td>
               <td>${item.laticinio}</td>
               <td>${item.polo}</td>
               <td><span class="risk-pill risk-${item.classeRisco}">${item.classeRisco}</span></td>

@@ -24,7 +24,7 @@
 python docs/auditoria_ux_contagem.py
 ```
 
-O script só lê `frontend/index.html` e `frontend/app.js`. Ele sai com erro se os totais não forem 11 / 2 / 11 / 26.
+O script só lê `frontend/index.html` e `frontend/app.js`. Ele mostra os totais de hoje e a diferença para esta auditoria. Com `--checar-auditoria`, sai com erro se os totais não forem 11 / 2 / 11 / 26 (o estado do commit `ba7016f`).
 
 ## 2. Totais de hoje
 

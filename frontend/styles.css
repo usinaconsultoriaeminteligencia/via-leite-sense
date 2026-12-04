@@ -278,6 +278,37 @@ textarea {
   display: block;
 }
 
+/* Passo 5a: blocos que vieram de outra tela (radar no Painel, detalhe em Fazendas). */
+.route-block {
+  margin-top: 18px;
+  scroll-margin-top: 18px;
+}
+
+/* Nome da fazenda na tabela: abre o detalhe. */
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--teal);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:hover,
+.link-button.active {
+  color: var(--teal);
+}
+
+.link-button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
