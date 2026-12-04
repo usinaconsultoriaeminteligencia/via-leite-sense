@@ -236,7 +236,7 @@ h3 {
 
 .filters {
   display: grid;
-  grid-template-columns: 160px 160px 220px minmax(240px, 1fr);
+  grid-template-columns: 160px 160px 200px minmax(200px, 1fr) auto;
   gap: 12px;
   margin-bottom: 22px;
 }
@@ -282,6 +282,44 @@ textarea {
 .route-block {
   margin-top: 18px;
   scroll-margin-top: 18px;
+}
+
+/* Painel enxuto: 3 numeros por linha. */
+.kpi-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Detalhes recolhidos do Painel. */
+.more-details > summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.more-details > summary:focus-visible,
+.back-link:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* Acoes da tela Fazendas (Nova fazenda, Lancamentos). */
+.screen-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.filters-reset {
+  align-self: end;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--teal);
+  font-weight: 700;
 }
 
 /* Nome da fazenda na tabela: abre o detalhe. */

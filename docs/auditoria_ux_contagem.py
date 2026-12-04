@@ -55,7 +55,7 @@ def contar() -> dict[str, object]:
     # Acoes do topo e filtros (index.html)
     marca = len(re.findall(r'<a class="brand"', html))
     filtros = len(re.findall(r'<(?:select|input) id="(?:risk|dairy|region|search)Filter"', html))
-    topo = len(unicos(r'<button[^>]*id="(resetFilters|openManagement)"', html))
+    topo = len(unicos(r'<button[^>]*id="(resetFilters|openManagement|openEvents)"', html))
 
     # Acoes renderizadas pelo app.js
     radar = re.search(r"RADAR_DIM_LABELS\s*=\s*\{(.*?)\}", js, re.S)

@@ -460,18 +460,12 @@ function bindEvents() {
   });
 
   $("#resetFilters").addEventListener("click", () => {
-    $("#riskFilter").value = "Todos";
-    $("#dairyFilter").value = "Todos";
-    $("#regionFilter").value = "Todos";
-    $("#searchFilter").value = "";
+    clearFilters();
     render();
   });
 
-  $("#openManagement").addEventListener("click", () => {
-    state.managementTab = "fornecedores";
-    window.location.hash = "gestao";
-    setRoute("gestao");
-  });
+  $("#openManagement").addEventListener("click", () => openManagementTab("fornecedores"));
+  $("#openEvents").addEventListener("click", () => openManagementTab("eventos"));
 
   window.addEventListener("hashchange", () => {
     setRoute(window.location.hash.replace("#", "") || "comando");
@@ -485,6 +479,25 @@ const ROUTE_ALIASES = {
   "fornecedor-360": { route: "carteira", anchor: "fornecedor-360" }
 };
 
+// Titulo (ate 4 palavras) e subtitulo (1 linha) de cada tela.
+const SCREEN_HEADERS = {
+  comando: { title: "Risco da carteira", subtitle: "" },
+  carteira: { title: "Fazendas", subtitle: "Filtre a carteira e clique no nome para abrir a ficha." },
+  planos: { title: "Planos de ação", subtitle: "Ações preventivas abertas e concluídas." },
+  gestao: { title: "Cadastros", subtitle: "Fazendas e lançamentos do gestor." },
+  edge: { title: "Sensores simulados", subtitle: "Modo demonstração: os dados não são reais." },
+  impacto: { title: "Simulador de impacto", subtitle: "Modo apresentação." }
+};
+
+// Telas fora do menu marcam o item do menu de onde vieram.
+const NAV_PARENT = { gestao: "carteira" };
+
+function updateHeader() {
+  const header = SCREEN_HEADERS[state.route] || SCREEN_HEADERS.comando;
+  $("#screenTitle").textContent = header.title;
+  $("#screenSubtitle").textContent = state.route === "comando" ? (state.painelDecisao || "") : header.subtitle;
+}
+
 function setRoute(route) {
   const alias = ROUTE_ALIASES[route];
   if (alias) {
@@ -493,14 +506,44 @@ function setRoute(route) {
   }
   if (!$$(".route").some((section) => section.dataset.view === route)) {
     route = "comando";
+    history.replaceState(null, "", "#comando");
   }
   state.route = route;
+  const navRoute = NAV_PARENT[route] || route;
   $$(".route").forEach((section) => section.classList.toggle("active", section.dataset.view === route));
-  $$(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.route === route));
+  $$(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.route === navRoute));
   render();
   if (alias) {
-    document.getElementById(alias.anchor)?.scrollIntoView({ block: "start" });
+    const anchor = document.getElementById(alias.anchor);
+    const details = anchor?.closest("details");
+    if (details) details.open = true;
+    anchor?.scrollIntoView({ block: "start" });
   }
+}
+
+function clearFilters() {
+  $("#riskFilter").value = "Todos";
+  $("#dairyFilter").value = "Todos";
+  $("#regionFilter").value = "Todos";
+  $("#searchFilter").value = "";
+}
+
+function openManagementTab(tab) {
+  state.managementTab = tab;
+  // pushState nao dispara hashchange: a tela e desenhada uma vez so.
+  history.pushState(null, "", "#gestao");
+  setRoute("gestao");
+}
+
+// Abre a ficha da fazenda na tela Fazendas (usado pelo Painel).
+function openSupplier(id) {
+  if (!getFilteredSuppliers().some((item) => item.id === id)) clearFilters();
+  state.selectedSupplier = id;
+  // pushState nao dispara hashchange: evita redesenhar a ficha e perder o foco.
+  history.pushState(null, "", "#carteira");
+  setRoute("carteira");
+  $("#fornecedor-360")?.scrollIntoView({ block: "start" });
+  $("#fornecedor-360 h2")?.focus();
 }
 
 function getFilteredSuppliers() {
@@ -529,7 +572,7 @@ function shouldUseApiAggregates() {
 
 function render() {
   const data = getFilteredSuppliers();
-  renderCommand(data);
+  renderCommand(suppliers);
   renderPortfolio(data);
   renderRadar();
   renderSupplier360(data);
@@ -537,6 +580,7 @@ function render() {
   renderPlans(data);
   renderEdge();
   renderImpact(data);
+  updateHeader();
 }
 
 const RADAR_DIM_LABELS = { produtor: "Produtor", rota: "Rota", laticinio: "Laticínio" };
@@ -725,54 +769,38 @@ function sparkline(serie) {
   `;
 }
 
+// Painel (passo 5a enxuto): 3 numeros + prioridades da semana. Distribuicao,
+// qualidade e o radar completo ficam recolhidos em "Ver detalhes do risco".
+// Usa sempre a carteira inteira (os filtros ficam na tela Fazendas).
 function renderCommand(data) {
-  const portfolio = shouldUseApiAggregates() ? state.apiData.portfolio : null;
-  const quality = shouldUseApiAggregates() ? state.apiData.qualitySummary : null;
-  const training = shouldUseApiAggregates() ? state.apiData.trainingSummary : null;
+  const portfolio = state.apiOnline ? state.apiData.portfolio : null;
+  const quality = state.apiOnline ? state.apiData.qualitySummary : null;
   const riskVolume = portfolio?.litrosRisco ?? sum(data.filter((item) => ["Alto", "Médio"].includes(item.classeRisco)), "litrosDia");
   const avgRisk = portfolio?.scoreMedio ?? avg(data, "risco");
   const critical = portfolio?.criticos ?? data.filter((item) => item.classeRisco === "Alto").length;
   const attention = portfolio?.atencao ?? data.filter((item) => item.classeRisco === "Médio").length;
-  const eventImpact = portfolio?.impactoGerencialLitros ?? sum(events, "impactoLitros");
   const topRisk = data.slice().sort((a, b) => b.risco - a.risco)[0];
+  state.painelDecisao = `Priorizar ${topRisk?.nome || "as fazendas críticas"} e proteger ${number.format(riskVolume)} L/dia.`;
 
   $("#comando").innerHTML = `
-    <div class="kpi-grid">
-      ${kpi("Litros por dia em risco", `${number.format(riskVolume)} L`, "Fornecedores em risco alto ou médio")}
-      ${kpi("Fornecedores críticos", critical, `${attention} em atenção`)}
-      ${kpi("Score médio de risco", decimal.format(avgRisk), "Carteira filtrada")}
-      ${kpi("Impacto gerencial", `${number.format(eventImpact)} L`, "Eventos registrados pelo gestor")}
+    <div class="kpi-grid kpi-grid-3">
+      ${kpi("Litros por dia em risco", `${number.format(riskVolume)} L`, "Fazendas em risco alto ou médio")}
+      ${kpi("Fazendas críticas", critical, `${attention} em atenção`)}
+      ${kpi("Score médio de risco", decimal.format(avgRisk), "Carteira inteira")}
     </div>
 
+    <section class="panel">
+      <h2>Prioridade da semana</h2>
+      ${supplierTable(data.slice().sort((a, b) => b.risco - a.risco).slice(0, 5), false, false, true)}
+    </section>
+  `;
+
+  $$("#comando [data-supplier]").forEach((button) => {
+    button.addEventListener("click", () => openSupplier(button.dataset.supplier));
+  });
+
+  $("#comando-extra").innerHTML = `
     <div class="grid-2">
-      <section class="panel">
-        <h2>Prioridade da semana</h2>
-        ${supplierTable(data.slice().sort((a, b) => b.risco - a.risco).slice(0, 6), false)}
-      </section>
-      <section class="panel intelligence-panel">
-        <div>
-          <p class="eyebrow">Leitura operacional</p>
-          <h2>Decisão recomendada para hoje</h2>
-          <p class="decision-copy">
-            Priorizar ${topRisk?.nome || "fornecedores críticos"} e proteger ${number.format(riskVolume)} L/dia com ações de campo, qualidade e logística.
-          </p>
-        </div>
-        <div class="insight-grid">
-          ${insightItem("Carteira monitorada", `${number.format(portfolio?.fornecedores ?? suppliers.length)} fornecedores`)}
-          ${insightItem("Base analítica", `${number.format(training?.linhas ?? 0)} registros`)}
-          ${insightItem("Qualidade crítica", `${number.format(quality?.fornecedoresQualidadeCritica ?? data.filter((item) => item.scoreQualidade >= 70).length)} fornecedores`)}
-          ${insightItem("Eventos rastreados", `${number.format(events.length)} lançamentos`)}
-        </div>
-        <div class="signal-list">
-          <span>Volume em risco</span>
-          <span>CCS e CBT</span>
-          <span>Rota e acesso</span>
-          <span>Impacto financeiro</span>
-        </div>
-      </section>
-    </div>
-
-    <div class="grid-3" style="margin-top: 18px;">
       <section class="panel">
         <h2>Distribuição de risco</h2>
         ${riskBars(data)}
@@ -782,12 +810,6 @@ function renderCommand(data) {
         ${barRow("CCS média", quality?.ccsMedia ?? avg(data, "ccs"), 800)}
         ${barRow("CBT média", quality?.cbtMedia ?? avg(data, "cbt"), 300)}
         ${barRow("Descarte", quality?.descartePct ?? avg(data, "descartePct"), 5)}
-      </section>
-      <section class="panel">
-        <h2>Rastreabilidade</h2>
-        <p class="muted">Fornecedores cadastrados, variáveis gerenciais e eventos ficam disponíveis para decisão e futura integração com DuckDB/API.</p>
-        <p><strong>${number.format(suppliers.length)}</strong> fornecedores na carteira</p>
-        <p><strong>${number.format(events.length)}</strong> lançamentos gerenciais</p>
       </section>
     </div>
   `;
@@ -858,6 +880,7 @@ function renderSupplier360(data) {
 
 function renderManagement() {
   $("#gestao").innerHTML = `
+    <a class="back-link" href="#carteira">← Voltar para Fazendas</a>
     <div class="tabs">
       <button class="tab-button ${state.managementTab === "fornecedores" ? "active" : ""}" data-management-tab="fornecedores">Cadastro de fornecedores</button>
       <button class="tab-button ${state.managementTab === "eventos" ? "active" : ""}" data-management-tab="eventos">Lançamentos gerenciais</button>
@@ -1681,7 +1704,8 @@ function detail(label, value) {
 }
 
 function riskBars(data) {
-  const apiDistribution = shouldUseApiAggregates() ? state.apiData.riskDistribution : null;
+  // So o Painel usa: carteira inteira, sem filtros.
+  const apiDistribution = state.apiOnline ? state.apiData.riskDistribution : null;
   const counts = Array.isArray(apiDistribution) ? apiDistribution.map((item) => ({
     label: item.classeRisco,
     value: item.fornecedores
@@ -1720,10 +1744,6 @@ function scoreCard(label, value) {
 
 function impactCard(value, label) {
   return `<article class="impact-card"><strong>${value}</strong><p class="muted">${label}</p></article>`;
-}
-
-function insightItem(label, value) {
-  return `<article class="insight-item"><span>${label}</span><strong>${value}</strong></article>`;
 }
 
 function buildActionPlans(data) {

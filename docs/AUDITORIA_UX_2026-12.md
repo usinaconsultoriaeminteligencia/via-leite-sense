@@ -88,7 +88,7 @@ Cada item cita a regra da `ui-ux-pro-max` usada.
 
 | Decisão | Resposta |
 |---|---|
-| D1 | Menu com 4 itens: Painel, Fazendas, Planos e Cadastros. "Via Leite Edge", "Pitch mode" e Onboarding ficam escondidos em modo demonstração ou administrador |
+| D1 (revista em 04/12/2026) | Menu com **3 itens**: Painel, Fazendas e Planos. Cadastro e lançamentos abrem pelos botões da tela Fazendas. Cada tela segue a regra 4-1-3-3 da `ux-landing-flows` (título de até 4 palavras, subtítulo de 1 linha, até 3 opções); o Painel mostra 3 números e as prioridades, e o resto fica em "Ver detalhes". Quando a `ux-landing-flows` e a `ui-ux-pro-max` discordarem, vale a mais enxuta. "Via Leite Edge", "Pitch mode" e Onboarding ficam escondidos em modo demonstração ou administrador. A versão anterior (4 itens, com Cadastros) foi trocada depois de uma revisão que achou a estrutura carregada |
 | D2 | Remover "Limpar lançamentos". Criar a exclusão de um lançamento por vez, com confirmação. Hoje a API só apaga todos de uma vez |
 | D3 | Manter "CPF ou CNPJ", com proteção: não guardar o documento no navegador quando a API falhar e mostrar só parte do número na tela |
 
