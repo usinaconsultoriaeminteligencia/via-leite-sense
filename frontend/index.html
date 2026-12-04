@@ -20,7 +20,7 @@
       "http://127.0.0.1:8000" e exporte VIA_LEITE_API_KEYS no servidor.
     -->
     <meta name="via-leite-api-base" content="/api" />
-    <link rel="stylesheet" href="./styles.css?v=20261204-01" />
+    <link rel="stylesheet" href="./styles.css?v=20261204-02" />
   </head>
   <body>
     <div class="app-shell">
@@ -67,12 +67,18 @@
           </details>
         </section>
 
-        <!-- Fazendas: filtros + lista + detalhe. Cadastro e lancamentos abrem daqui. -->
+        <!-- Fazendas: 3 opcoes visiveis (busca, Nova fazenda, Mais opcoes).
+             Filtros e lancamentos ficam em "Mais opcoes"; a ficha abre ao clicar no nome. -->
         <section class="route" data-view="carteira">
         <div class="screen-actions">
+          <label class="search-field">
+            Buscar fazenda
+            <input id="searchFilter" type="search" placeholder="Nome, município, polo ou ID" />
+          </label>
           <button class="primary-button" type="button" id="openManagement">Nova fazenda</button>
-          <button class="ghost-button" type="button" id="openEvents">Lançamentos</button>
         </div>
+        <details class="more-details" id="maisOpcoes">
+          <summary id="maisOpcoesResumo">Mais opções</summary>
         <section class="filters" aria-label="Filtros">
           <label>
             Risco
@@ -95,12 +101,10 @@
               <option value="Todos">Todos</option>
             </select>
           </label>
-          <label class="search-field">
-            Buscar fazenda
-            <input id="searchFilter" type="search" placeholder="Nome, município, polo ou ID" />
-          </label>
           <button class="ghost-button filters-reset" type="button" id="resetFilters">Limpar filtros</button>
+          <button class="ghost-button filters-reset" type="button" id="openEvents">Lançamentos</button>
         </section>
+        </details>
           <div id="carteira"></div>
           <div class="route-block" id="fornecedor-360"></div>
         </section>
@@ -114,6 +118,6 @@
       </main>
     </div>
 
-    <script src="./app.js?v=20261204-01"></script>
+    <script src="./app.js?v=20261204-03"></script>
   </body>
 </html>

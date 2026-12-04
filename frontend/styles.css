@@ -315,6 +315,50 @@ textarea {
   align-self: end;
 }
 
+.screen-actions .search-field {
+  flex: 1 1 260px;
+  display: grid;
+  gap: 6px;
+}
+
+.screen-actions {
+  align-items: end;
+}
+
+#maisOpcoes .filters {
+  margin-top: 8px;
+}
+
+/* Acoes secundarias de uma linha ou cartao, abertas so quando pedidas. */
+.row-more {
+  position: relative;
+  display: inline-block;
+}
+
+.row-more > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+}
+
+.row-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.row-more > summary:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.row-more-menu {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .back-link {
   display: inline-block;
   margin-bottom: 14px;
