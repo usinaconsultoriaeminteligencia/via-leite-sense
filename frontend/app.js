@@ -987,7 +987,6 @@ function eventForm() {
           ${textarea("descricao", "Descrição detalhada")}
           <div class="wide form-actions">
             <button class="primary-button" type="submit">Salvar lançamento</button>
-            <button class="danger-button" type="button" id="clearEvents">Limpar lançamentos</button>
           </div>
         </form>
       </section>
@@ -1066,7 +1065,49 @@ function marcarEspera(botao, texto = "Salvando...") {
   };
 }
 
+// Erro ao lado do campo (inline-validation), no lugar de janela do navegador.
+function limparErros(form) {
+  form.querySelectorAll(".field-error, .form-error").forEach((item) => item.remove());
+  form.querySelectorAll("[aria-invalid]").forEach((campo) => {
+    campo.removeAttribute("aria-invalid");
+    campo.removeAttribute("aria-describedby");
+  });
+}
+
+function mostrarErrosCampos(form, erros) {
+  limparErros(form);
+  let primeiro = null;
+  for (const [nome, mensagem] of Object.entries(erros)) {
+    const campo = form.elements.namedItem(nome);
+    if (!campo) continue;
+    const id = `erro-${form.id}-${nome}`;
+    campo.setAttribute("aria-invalid", "true");
+    campo.setAttribute("aria-describedby", id);
+    campo.insertAdjacentHTML("afterend", `<span class="field-error" id="${id}">${escapeHtml(mensagem)}</span>`);
+    primeiro = primeiro || campo;
+  }
+  primeiro?.focus();
+}
+
+function mostrarErroFormulario(form, mensagem) {
+  limparErros(form);
+  const acoes = form.querySelector(".form-actions") || form;
+  acoes.insertAdjacentHTML("afterend", `<p class="form-error wide" role="alert">${escapeHtml(mensagem)}</p>`);
+}
+
+// Ao corrigir um campo, o aviso dele some.
+function limparErroAoDigitar(form) {
+  form.addEventListener("input", (event) => {
+    const campo = event.target;
+    if (campo.getAttribute?.("aria-invalid") !== "true") return;
+    campo.removeAttribute("aria-invalid");
+    campo.removeAttribute("aria-describedby");
+    campo.nextElementSibling?.classList.contains("field-error") && campo.nextElementSibling.remove();
+  });
+}
+
 function bindSupplierForm() {
+  limparErroAoDigitar($("#supplierForm"));
   $("#supplierForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -1100,10 +1141,15 @@ function bindSupplierForm() {
       recomendacao: "Fornecedor cadastrado para avaliação estratégica e acompanhamento gerencial."
     };
 
-    if (!supplier.nome || !supplier.municipio || !supplier.laticinio) {
-      alert("Informe nome, município e laticínio.");
+    const faltando = {};
+    if (!supplier.nome) faltando.nome = "Informe o nome.";
+    if (!supplier.municipio) faltando.municipio = "Informe o município.";
+    if (!supplier.laticinio) faltando.laticinio = "Informe o laticínio.";
+    if (Object.keys(faltando).length) {
+      mostrarErrosCampos(event.currentTarget, faltando);
       return;
     }
+    limparErros(event.currentTarget);
 
     const liberar = marcarEspera(event.submitter);
     try {
@@ -1213,29 +1259,12 @@ function bindEventForm() {
     liberar();
     render();
   });
-
-  $("#clearEvents").addEventListener("click", () => {
-    apiFetch("/management-events", { method: "DELETE" })
-      .then(async () => {
-        state.apiOnline = true;
-        updateApiStatus(true);
-        await refreshApiData();
-      })
-      .catch((error) => {
-        state.apiOnline = false;
-        updateApiStatus(false);
-        console.info("Lançamentos limpos apenas localmente porque a API não respondeu.", error);
-      })
-      .finally(() => {
-        events = [];
-        persist();
-        render();
-      });
-  });
 }
 
 function bindOnboardingForm() {
-  $("#onboardingForm")?.addEventListener("submit", async (event) => {
+  const onboarding = $("#onboardingForm");
+  if (onboarding) limparErroAoDigitar(onboarding);
+  onboarding?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const payload = {
@@ -1246,10 +1275,15 @@ function bindOnboardingForm() {
       skipTrain: String(form.get("skipTrain") || "false") === "true"
     };
 
-    if (!payload.cliente || !payload.inputDir) {
-      alert("Informe o nome do cliente e a pasta do pacote.");
+    const formulario = event.currentTarget;
+    const faltando = {};
+    if (!payload.cliente) faltando.cliente = "Informe o nome do cliente.";
+    if (!payload.inputDir) faltando.inputDir = "Informe a pasta do pacote.";
+    if (Object.keys(faltando).length) {
+      mostrarErrosCampos(formulario, faltando);
       return;
     }
+    limparErros(formulario);
 
     const liberar = marcarEspera(event.submitter, "Executando...");
     try {
@@ -1264,7 +1298,7 @@ function bindOnboardingForm() {
     } catch (error) {
       state.apiOnline = false;
       updateApiStatus(false);
-      alert(`Falha ao executar onboarding: ${error.message}`);
+      mostrarErroFormulario(formulario, `Falha ao executar onboarding: ${error.message}`);
     }
     liberar();
   });
@@ -1387,6 +1421,8 @@ function bindPlanActions(data) {
   $$("[data-delete-plan]").forEach((button) => {
     button.addEventListener("click", async () => {
       const planId = button.dataset.deletePlan;
+      const plan = actionPlans.find((item) => String(item.id) === String(planId));
+      if (!plan || !confirm(`Excluir o plano "${plan.titulo}"? Esta ação não pode ser desfeita.`)) return;
       const liberar = marcarEspera(button, "Excluindo...");
       try {
         await apiFetch(`/action-plans/${encodeURIComponent(planId)}`, { method: "DELETE" });
