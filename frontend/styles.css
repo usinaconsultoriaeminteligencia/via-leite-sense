@@ -722,6 +722,23 @@ td {
   grid-column: 1 / -1;
 }
 
+/* Erro ao lado do campo e erro geral do formulario. */
+.field-error,
+.form-error {
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.form-error {
+  margin: 0;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
 .form-actions {
   display: flex;
   gap: 10px;
