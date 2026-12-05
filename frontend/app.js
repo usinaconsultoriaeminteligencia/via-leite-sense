@@ -1051,6 +1051,21 @@ function onboardingResultPanel() {
   `;
 }
 
+// Botao esperando a API: trava, avisa e volta ao normal no fim (loading-buttons).
+function marcarEspera(botao, texto = "Salvando...") {
+  if (!botao) return () => {};
+  const original = botao.textContent;
+  botao.disabled = true;
+  botao.setAttribute("aria-busy", "true");
+  botao.textContent = texto;
+  return () => {
+    if (!botao.isConnected) return;
+    botao.disabled = false;
+    botao.removeAttribute("aria-busy");
+    botao.textContent = original;
+  };
+}
+
 function bindSupplierForm() {
   $("#supplierForm").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1090,6 +1105,7 @@ function bindSupplierForm() {
       return;
     }
 
+    const liberar = marcarEspera(event.submitter);
     try {
       const method = state.editingSupplierId ? "PUT" : "POST";
       const path = state.editingSupplierId ? `/suppliers/${encodeURIComponent(state.editingSupplierId)}` : "/suppliers";
@@ -1112,6 +1128,7 @@ function bindSupplierForm() {
       persist();
       console.info("Fornecedor salvo localmente porque a API não respondeu.", error);
     }
+    liberar();
     hydrateFilterOptions();
     render();
   });
@@ -1136,6 +1153,7 @@ function bindTableActions() {
       const id = button.dataset.deleteSupplier;
       const supplier = suppliers.find((item) => item.id === id);
       if (!supplier || !confirm(`Inativar ${supplier.nome}?`)) return;
+      const liberar = marcarEspera(button, "Inativando...");
       try {
         await apiFetch(`/suppliers/${encodeURIComponent(id)}`, { method: "DELETE" });
         suppliers = suppliers.filter((item) => item.id !== id);
@@ -1151,6 +1169,7 @@ function bindTableActions() {
         persist();
         console.info("Fornecedor inativado apenas localmente porque a API não respondeu.", error);
       }
+      liberar();
       if (state.selectedSupplier === id) {
         state.selectedSupplier = suppliers[0]?.id || "";
       }
@@ -1174,6 +1193,7 @@ function bindEventForm() {
       responsavel: String(form.get("responsavel") || "Gestor"),
       descricao: String(form.get("descricao") || "").trim()
     };
+    const liberar = marcarEspera(event.submitter);
     try {
       const saved = await apiFetch("/management-events", {
         method: "POST",
@@ -1190,6 +1210,7 @@ function bindEventForm() {
       persist();
       console.info("Lançamento salvo localmente porque a API não respondeu.", error);
     }
+    liberar();
     render();
   });
 
@@ -1230,6 +1251,7 @@ function bindOnboardingForm() {
       return;
     }
 
+    const liberar = marcarEspera(event.submitter, "Executando...");
     try {
       const result = await apiFetch("/onboarding/run", {
         method: "POST",
@@ -1244,11 +1266,13 @@ function bindOnboardingForm() {
       updateApiStatus(false);
       alert(`Falha ao executar onboarding: ${error.message}`);
     }
+    liberar();
   });
 }
 
 function bindPlanActions(data) {
-  $("#syncSuggestedPlans")?.addEventListener("click", async () => {
+  $("#syncSuggestedPlans")?.addEventListener("click", async (event) => {
+    const liberar = marcarEspera(event.currentTarget, "Sincronizando...");
     try {
       if (state.apiOnline) {
         const syncedPlans = await apiFetch("/action-plans/bootstrap", { method: "POST" });
@@ -1270,6 +1294,7 @@ function bindPlanActions(data) {
     } catch (error) {
       console.info("Falha ao sincronizar planos sugeridos.", error);
     }
+    liberar();
   });
 
   $$("[data-toggle-plan]").forEach((button) => {
@@ -1278,6 +1303,7 @@ function bindPlanActions(data) {
       const current = actionPlans.find((plan) => String(plan.id) === String(planId));
       if (!current) return;
       const nextStatus = current.status === "Concluido" ? "Aberto" : "Concluido";
+      const liberar = marcarEspera(button);
       try {
         const saved = await apiFetch(`/action-plans/${encodeURIComponent(planId)}`, {
           method: "PATCH",
@@ -1298,6 +1324,7 @@ function bindPlanActions(data) {
         persist();
         console.info("Plano atualizado apenas localmente porque a API não respondeu.", error);
       }
+      liberar();
       render();
     });
   });
@@ -1325,6 +1352,7 @@ function bindPlanActions(data) {
         descricao: String(formData.get("descricao") || "").trim(),
         status: String(formData.get("status") || "Aberto")
       };
+      const liberar = marcarEspera(event.submitter);
       try {
         const saved = await apiFetch(`/action-plans/${encodeURIComponent(planId)}`, {
           method: "PATCH",
@@ -1350,6 +1378,7 @@ function bindPlanActions(data) {
         persist();
         console.info("Plano atualizado apenas localmente porque a API não respondeu.", error);
       }
+      liberar();
       state.editingPlanId = null;
       render();
     });
@@ -1358,6 +1387,7 @@ function bindPlanActions(data) {
   $$("[data-delete-plan]").forEach((button) => {
     button.addEventListener("click", async () => {
       const planId = button.dataset.deletePlan;
+      const liberar = marcarEspera(button, "Excluindo...");
       try {
         await apiFetch(`/action-plans/${encodeURIComponent(planId)}`, { method: "DELETE" });
         state.apiOnline = true;
@@ -1367,6 +1397,7 @@ function bindPlanActions(data) {
         updateApiStatus(false);
         console.info("Plano removido apenas localmente porque a API não respondeu.", error);
       }
+      liberar();
       actionPlans = actionPlans.filter((plan) => String(plan.id) !== String(planId));
       state.apiData.actionPlans = actionPlans;
       persist();

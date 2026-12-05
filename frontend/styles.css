@@ -38,6 +38,23 @@ body {
   letter-spacing: 0;
 }
 
+/* Foco do teclado sempre visivel (focus-states). */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* Botao esperando a API: travado e com texto de espera. */
+button:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
 button,
 input,
 select,
@@ -209,7 +226,7 @@ h3 {
 .primary-button,
 .ghost-button,
 .danger-button {
-  min-height: 42px;
+  min-height: 44px;
   border-radius: 8px;
   padding: 0 16px;
   border: 1px solid transparent;
@@ -254,7 +271,7 @@ select,
 input,
 textarea {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: linear-gradient(180deg, #12233a 0%, #0d2137 100%);
@@ -293,12 +310,6 @@ textarea {
   padding: 12px 0;
   color: var(--teal);
   font-weight: 700;
-}
-
-.more-details > summary:focus-visible,
-.back-link:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
 }
 
 /* Acoes da tela Fazendas (Nova fazenda, Lancamentos). */
@@ -349,11 +360,6 @@ textarea {
   display: none;
 }
 
-.row-more > summary:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
-}
-
 .row-more-menu {
   display: flex;
   gap: 8px;
@@ -370,7 +376,10 @@ textarea {
 }
 
 /* Nome da fazenda na tabela: abre o detalhe. */
+/* Nome clicavel na tabela: a area de toque cresce 14 px para cima e para
+   baixo (pseudo-elemento), sem mudar o layout da linha. */
 .link-button {
+  position: relative;
   background: none;
   border: 0;
   padding: 0;
@@ -384,14 +393,15 @@ textarea {
   cursor: pointer;
 }
 
+.link-button::after {
+  content: "";
+  position: absolute;
+  inset: -14px -4px;
+}
+
 .link-button:hover,
 .link-button.active {
   color: var(--teal);
-}
-
-.link-button:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
 }
 
 .kpi-grid {
@@ -726,14 +736,14 @@ td {
 }
 
 .icon-button {
-  min-height: 32px;
+  min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
-  padding: 0 10px;
+  padding: 0 14px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
 }
 
@@ -900,6 +910,40 @@ input[type="range"] {
 
   h1 {
     font-size: 28px;
+  }
+
+  /* Celular: texto corrido e campos em 16 px (readable-font-size). */
+  body,
+  p,
+  td,
+  .builder-note,
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* Rotulos curtos e etiquetas: no minimo 14 px. */
+  label,
+  th,
+  .eyebrow,
+  .mini-label,
+  .tag,
+  .heat-pill,
+  .signal-list span,
+  .sparkline-legend,
+  .bar-row,
+  .code-block,
+  .icon-button,
+  .kpi > span,
+  .risk-pill,
+  small {
+    font-size: 14px;
+  }
+
+  /* Marca menor no celular, mas o link continua com 44 px de toque. */
+  .brand {
+    min-height: 44px;
   }
 
   .filters,
